@@ -154,6 +154,61 @@ function createApp(config = {}) {
     return { path: realFile };
   }
 
+  /**
+   * Resolves the ?file= parameter of the JSON config routes (uptime-config, cve-assessment).
+   * Same boundary as resolveDataFile(): only files inside public/local-* — blocks configs/
+   * (users.json, sessions), src/, absolute paths, "../" and symlinks/junctions that escape.
+   * Unlike resolveDataFile() the file may not exist yet (uptime-config POST recreates it), so
+   * symlinks are checked on the deepest existing ancestor.
+   * 400 = outside the project (legacy contract), 403 = inside the project but not in local-*.
+   * @returns {Promise<{path: string}|{status: number, error: string}>}
+   */
+  async function resolveLocalDataPath(fileParam) {
+    if (typeof fileParam !== 'string' || !fileParam) {
+      return { status: 400, error: 'Parâmetro "file" é obrigatório.' };
+    }
+    const invalid = { status: 400, error: 'Caminho inválido.' };
+    const denied  = { status: 403, error: 'Acesso negado: somente arquivos em public/local-*.' };
+    if (fileParam.includes('\0')) return invalid;
+
+    const root      = path.resolve(rootDir);
+    const candidate = path.resolve(root, fileParam);
+    const rel       = path.relative(root, candidate);
+    if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) return invalid;
+
+    const publicDir = path.resolve(root, 'public');
+    if (!isInsideDataDir(candidate, publicDir)) return denied;
+
+    let realCandidate, realPublic;
+    try {
+      realCandidate = await realpathLoose(candidate);
+      realPublic    = await realpathLoose(publicDir);
+    } catch {
+      return denied;
+    }
+    if (!isInsideDataDir(realCandidate, realPublic)) return denied;
+
+    return { path: realCandidate };
+  }
+
+  /** realpath() of the deepest existing ancestor + the not-yet-existing remainder. */
+  async function realpathLoose(absPath) {
+    let probe = absPath;
+    const rest = [];
+    for (;;) {
+      try {
+        const real = await fs.promises.realpath(probe);
+        return rest.length ? path.join(real, ...rest.reverse()) : real;
+      } catch (err) {
+        if (err.code !== 'ENOENT' && err.code !== 'ENOTDIR') throw err;
+        const parent = path.dirname(probe);
+        if (parent === probe) return absPath;
+        rest.push(path.basename(probe));
+        probe = parent;
+      }
+    }
+  }
+
   function isInsideDataDir(absPath, publicDir) {
     const rel = path.relative(publicDir, absPath);
     if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) return false;
@@ -825,17 +880,15 @@ function createApp(config = {}) {
   });
 
   // ------------------------------------------------------------------ GET /api/uptime-config
-  app.get('/api/uptime-config', (req, res) => {
+  app.get('/api/uptime-config', async (req, res) => {
     const filePath = req.query.file;
     if (!filePath) {
       return res.status(400).json({ error: 'Parâmetro "file" é obrigatório.' });
     }
 
-    const resolved = path.resolve(rootDir, filePath);
-    const relative = path.relative(path.resolve(rootDir), resolved);
-    if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) {
-      return res.status(400).json({ error: 'Caminho inválido.' });
-    }
+    const target = await resolveLocalDataPath(filePath);
+    if (target.error) return res.status(target.status).json({ error: target.error });
+    const resolved = target.path;
 
     if (!fs.existsSync(resolved)) {
       return res.status(404).json({ error: 'Arquivo não encontrado.' });
@@ -852,17 +905,15 @@ function createApp(config = {}) {
   });
 
   // ------------------------------------------------------------------ POST /api/uptime-config
-  app.post('/api/uptime-config', writeLimiter, requireRole('editor'), (req, res) => {
+  app.post('/api/uptime-config', writeLimiter, requireRole('editor'), async (req, res) => {
     const filePath = req.query.file;
     if (!filePath) {
       return res.status(400).json({ error: 'Parâmetro "file" é obrigatório.' });
     }
 
-    const resolved = path.resolve(rootDir, filePath);
-    const relative = path.relative(path.resolve(rootDir), resolved);
-    if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) {
-      return res.status(400).json({ error: 'Caminho inválido.' });
-    }
+    const target = await resolveLocalDataPath(filePath);
+    if (target.error) return res.status(target.status).json({ error: target.error });
+    const resolved = target.path;
 
     const { servicesStatus, notificationHook } = req.body;
     if (!Array.isArray(servicesStatus)) {
@@ -910,17 +961,15 @@ function createApp(config = {}) {
   });
 
   // ------------------------------------------------------------------ POST /api/cve-assessment
-  app.post('/api/cve-assessment', writeLimiter, requireRole('editor'), (req, res) => {
+  app.post('/api/cve-assessment', writeLimiter, requireRole('editor'), async (req, res) => {
     const filePath = req.query.file;
     if (!filePath) {
       return res.status(400).json({ error: 'Parâmetro "file" é obrigatório.' });
     }
 
-    const resolved = path.resolve(rootDir, filePath);
-    const relative = path.relative(path.resolve(rootDir), resolved);
-    if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) {
-      return res.status(400).json({ error: 'Caminho inválido.' });
-    }
+    const target = await resolveLocalDataPath(filePath);
+    if (target.error) return res.status(target.status).json({ error: target.error });
+    const resolved = target.path;
 
     const { reportItemId, cveId, assessment } = req.body;
 

@@ -150,7 +150,7 @@ describe('POST /api/uptime-config', () => {
     fs.writeFile.mockImplementation((p, d, enc, cb) => cb(null));
 
     const res = await request(app)
-      .post('/api/uptime-config?file=' + encodeURIComponent('public/uptime.json'))
+      .post('/api/uptime-config?file=' + encodeURIComponent('public/local-data-uptimes/uptime.json'))
       .send({ notificationHook: '', servicesStatus: 'invalido' })
       .set('Content-Type', 'application/json');
 
@@ -163,7 +163,7 @@ describe('POST /api/uptime-config', () => {
     fs.writeFile.mockImplementation((p, d, enc, cb) => cb(null));
 
     const res = await request(app)
-      .post('/api/uptime-config?file=' + encodeURIComponent('public/uptime.json'))
+      .post('/api/uptime-config?file=' + encodeURIComponent('public/local-data-uptimes/uptime.json'))
       .send(minimalPayload())
       .set('Content-Type', 'application/json');
 
@@ -193,7 +193,7 @@ describe('POST /api/uptime-config', () => {
     };
 
     const res = await request(app)
-      .post('/api/uptime-config?file=' + encodeURIComponent('public/uptime.json'))
+      .post('/api/uptime-config?file=' + encodeURIComponent('public/local-data-uptimes/uptime.json'))
       .send(payload)
       .set('Content-Type', 'application/json');
 
@@ -232,7 +232,7 @@ describe('POST /api/uptime-config', () => {
     };
 
     const res = await request(app)
-      .post('/api/uptime-config?file=' + encodeURIComponent('public/uptime.json'))
+      .post('/api/uptime-config?file=' + encodeURIComponent('public/local-data-uptimes/uptime.json'))
       .send(payload)
       .set('Content-Type', 'application/json');
 
@@ -255,7 +255,7 @@ describe('POST /api/uptime-config', () => {
     });
 
     await request(app)
-      .post('/api/uptime-config?file=' + encodeURIComponent('public/uptime.json'))
+      .post('/api/uptime-config?file=' + encodeURIComponent('public/local-data-uptimes/uptime.json'))
       .send(minimalPayload())
       .set('Content-Type', 'application/json');
 
@@ -268,7 +268,7 @@ describe('POST /api/uptime-config', () => {
     fs.writeFile.mockImplementation((p, d, enc, cb) => cb(null));
 
     const res = await request(app)
-      .post('/api/uptime-config?file=' + encodeURIComponent('public/uptime.json'))
+      .post('/api/uptime-config?file=' + encodeURIComponent('public/local-data-uptimes/uptime.json'))
       .send(minimalPayload())
       .set('Content-Type', 'application/json');
 
@@ -281,7 +281,7 @@ describe('POST /api/uptime-config', () => {
     fs.writeFile.mockImplementation((p, d, enc, cb) => cb(new Error('write error')));
 
     const res = await request(app)
-      .post('/api/uptime-config?file=' + encodeURIComponent('public/uptime.json'))
+      .post('/api/uptime-config?file=' + encodeURIComponent('public/local-data-uptimes/uptime.json'))
       .send(minimalPayload())
       .set('Content-Type', 'application/json');
 
@@ -301,7 +301,7 @@ describe('POST /api/uptime-config', () => {
     const payload = { notificationHook: 'https://novo-webhook.com', servicesStatus: [] };
 
     await request(app)
-      .post('/api/uptime-config?file=' + encodeURIComponent('public/uptime.json'))
+      .post('/api/uptime-config?file=' + encodeURIComponent('public/local-data-uptimes/uptime.json'))
       .send(payload)
       .set('Content-Type', 'application/json');
 
@@ -351,7 +351,7 @@ describe('POST /api/uptime-config', () => {
     };
 
     const res = await request(app)
-      .post('/api/uptime-config?file=' + encodeURIComponent('public/uptime.json'))
+      .post('/api/uptime-config?file=' + encodeURIComponent('public/local-data-uptimes/uptime.json'))
       .send(payload)
       .set('Content-Type', 'application/json');
 
@@ -398,7 +398,7 @@ describe('POST /api/uptime-config', () => {
     };
 
     const res = await request(app)
-      .post('/api/uptime-config?file=' + encodeURIComponent('public/uptime.json'))
+      .post('/api/uptime-config?file=' + encodeURIComponent('public/local-data-uptimes/uptime.json'))
       .send(payload)
       .set('Content-Type', 'application/json');
 
