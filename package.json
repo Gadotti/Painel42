@@ -13,7 +13,7 @@
     "chokidar": "^4.0.3",
     "express": "^4.22.3",
     "express-rate-limit": "^7.5.1",
-    "ws": "^8.21.0"
+    "ws": "^8.23.1"
   },
   "overrides": {
     "glob": "^14.0.6",
